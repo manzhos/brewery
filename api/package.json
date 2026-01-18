@@ -1,0 +1,9 @@
+{
+  "name": "brewery-app",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "devDependencies": {
+    "@types/node": "^25.0.9"
+  }
+}
