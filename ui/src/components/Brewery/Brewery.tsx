@@ -1,13 +1,6 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useReducer } from 'react';
 
 export function Brewery() {
-    const [breweries, setBreweries] = useState<Brewery[]>([]);
-
-    const [query, setQuery] = useState<BreweryQueryParams>({
-        page: 1,
-        per_page: 10,
-    })
-
     type Brewery = {
         id: string
         name: string
@@ -29,6 +22,65 @@ export function Brewery() {
         per_page?: number,
         sort?: string
     }
+    
+    const [breweries, setBreweries] = useState<Brewery[]>([]);
+
+    type PageNavState = {
+        page:number,
+        per_page:number
+    }
+
+    type PageNavAction =
+        | { type: 'next' }
+        | { type: 'prev' }
+        | { type: 'setPage'; page: number }
+        | { type: 'setPerPage'; per_page: number }
+
+    function pageNavReducer(
+        state: PageNavState,
+        action: PageNavAction
+    ): PageNavState {
+        switch (action.type) {
+            case 'next':
+            return {
+                ...state,
+                page: state.page + 1,
+            }
+
+            case 'prev':
+            return {
+                ...state,
+                page: Math.max(1, state.page - 1),
+            }
+
+            case 'setPage':
+            return {
+                ...state,
+                page: action.page,
+            }
+
+            case 'setPerPage':
+            return {
+                ...state,
+                per_page: action.per_page,
+                page: 1,
+            }
+
+            default:
+            return state
+        }
+    }
+
+    const [query, dispatch] = useReducer(pageNavReducer, {
+        page: 1,
+        per_page: 10,
+    })
+
+    // const [query, setQuery] = useState<BreweryQueryParams>({
+    //     page: 1,
+    //     per_page: 10,
+    // })
+
 
     function buildQuery(params: BreweryQueryParams): string {
         const search = new URLSearchParams()
@@ -69,19 +121,27 @@ export function Brewery() {
                 ))}
             </ul>
             <div>
-                <button onClick={() => setQuery({...query, page: Math.max((query.page || 1) - 1, 1)})}>{'<'}</button>
+                <button onClick={() => dispatch({ type: 'prev' })}>{'<'}</button>
+                <p>Page:{query.page}</p>
                 <input
                     type="number"
                     value={query.page}
-                    onChange={(e) => setQuery({...query, page: Number(e.target.value)})}
+                    onChange={(e) => dispatch({ 
+                        type: 'setPage',
+                        page: Number(e.target.value)
+                    })}
                     placeholder="Page"
                     style={{ width: '40px', fontSize: '16px' }}
                 />
-                <button onClick={() => setQuery({...query, page: (query.page || 1) + 1})}>{'>'}</button>
+                <button onClick={() => dispatch({ type: 'next' })}>{'>'}</button>
+                <p>Per Page:{query.per_page}</p>
                 <input
                     type="number"
                     value={query.per_page}
-                    onChange={(e) => setQuery({...query, per_page: Number(e.target.value)})}
+                    onChange={(e) => dispatch({
+                        type: 'setPerPage',
+                        per_page: Number(e.target.value)
+                    })}
                     placeholder="Per Page"
                     style={{ width: '40px', fontSize: '16px' }}
                 />
